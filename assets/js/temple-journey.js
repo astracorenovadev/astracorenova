@@ -1,4 +1,5 @@
 /* One persistent temple. Desktop cinema and a lower-cost mobile camera journey. */
+const copy=JSON.parse(document.getElementById('site-messages').textContent);
 const root=document.getElementById('temple-scene');
 const status=document.createElement('span');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -8,10 +9,10 @@ let dispose=()=>{};
 let updateStatus=()=>{};
 let battery;
 function reason(){
-  if(reduced.matches)return 'Постери · зменшення руху';
-  if(navigator.hardwareConcurrency<=(mobile?2:4)||(navigator.deviceMemory&&navigator.deviceMemory<=2))return 'Постери · ощадний режим';
-  if(navigator.connection?.saveData)return 'Постери · економія трафіку';
-  if(battery&&!battery.charging&&battery.level<.2)return 'Постери · низький заряд';
+  if(reduced.matches)return copy.scene_motion;
+  if(navigator.hardwareConcurrency<=(mobile?2:4)||(navigator.deviceMemory&&navigator.deviceMemory<=2))return copy.scene_device;
+  if(navigator.connection?.saveData)return copy.scene_data;
+  if(battery&&!battery.charging&&battery.level<.2)return copy.scene_battery;
   return '';
 }
 document.querySelectorAll('a[href^="#"]').forEach(link=>link.addEventListener('click',event=>{
@@ -27,7 +28,7 @@ async function start(){
  try{battery=await navigator.getBattery?.();battery?.addEventListener('levelchange',change);battery?.addEventListener('chargingchange',change);}catch{}
  if(reason()){document.documentElement.classList.remove('scene-preview');status.textContent=reason();return;}
  const probe=document.createElement('canvas'),gl=probe.getContext('webgl2');
- if(!gl){document.documentElement.classList.remove('scene-preview');status.textContent='Постери · WebGL2 недоступний';return;}gl.getExtension('WEBGL_lose_context')?.loseContext();
+ if(!gl){document.documentElement.classList.remove('scene-preview');status.textContent=copy.scene_webgl;return;}gl.getExtension('WEBGL_lose_context')?.loseContext();
  try{
  const [THREE,{GLTFLoader},{MeshoptDecoder},{RoomEnvironment},{EffectComposer},{RenderPass},{UnrealBloomPass},{BokehPass},{OutputPass},g,s,{mergeGeometries},atmosphere]=await Promise.all([
   import('three'),import('three/addons/loaders/GLTFLoader.js'),import('three/addons/libs/meshopt_decoder.module.js'),import('three/addons/environments/RoomEnvironment.js'),mobile?Promise.resolve({}):import('three/addons/postprocessing/EffectComposer.js'),mobile?Promise.resolve({}):import('three/addons/postprocessing/RenderPass.js'),mobile?Promise.resolve({}):import('three/addons/postprocessing/UnrealBloomPass.js'),mobile?Promise.resolve({}):import('three/addons/postprocessing/BokehPass.js'),mobile?Promise.resolve({}):import('three/addons/postprocessing/OutputPass.js'),mobile?Promise.resolve({}):import('https://cdn.jsdelivr.net/npm/gsap@3.13.0/index.js'),mobile?Promise.resolve({}):import('https://cdn.jsdelivr.net/npm/gsap@3.13.0/ScrollTrigger.js'),import('three/addons/utils/BufferGeometryUtils.js'),import(`./temple-atmosphere.js?v=${encodeURIComponent(window.ACN_ASSET_VERSION||'current')}`)]);
@@ -105,7 +106,7 @@ async function start(){
  let stopped=false,raf=0,last=0,time=0,mobileRequested='oracle';const state={progress:0,scrollY:0,loaded:0,frames:0,architecture:false,floorInserts:false};
  async function loadColumn(){
   try{
-   const url='assets/3d/column.glb';
+   const url='/assets/3d/column.glb';
    const gltf=await loader.loadAsync(url);if(stopped){disposeObject(gltf.scene);return;}
    const original=gltf.scene;original.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(original),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3()),scale=7.3/size.y;
    const normalize=new THREE.Matrix4().makeScale(scale,scale,scale).multiply(new THREE.Matrix4().makeTranslation(-center.x,-bounds.min.y,-center.z));
@@ -125,7 +126,7 @@ async function start(){
  }
  async function loadFloorInserts(){
   try{
-   const url='assets/3d/marble-tile.glb',response=await fetch(url,{method:'HEAD'});if(!response.ok)return;
+   const url='/assets/3d/marble-tile.glb',response=await fetch(url,{method:'HEAD'});if(!response.ok)return;
    const gltf=await loader.loadAsync(url);if(stopped){disposeObject(gltf.scene);return;}
    const original=gltf.scene;original.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(original),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3()),scale=2.8/Math.max(size.x,size.z);
    // Sink the slab into the stone floor, leaving only the engraved top visible.
@@ -143,7 +144,7 @@ async function start(){
  }
  async function load(name,z){
   try{
-   const gltf=await loader.loadAsync(`assets/3d/${name}${mobile?'-mobile':''}.glb`);
+   const gltf=await loader.loadAsync(`/assets/3d/${name}${mobile?'-mobile':''}.glb`);
    if(stopped||(mobile&&mobileRequested!==name)){disposeObject(gltf.scene);return;}
    if(mobile){statues.splice(0).forEach(statue=>{scene.remove(statue);disposeObject(statue);});}
    const statue=new THREE.Group(),object=gltf.scene;
@@ -225,7 +226,7 @@ async function start(){
  state.scrollY=window.scrollY;const initialProgress=routeProgress(state.scrollY);camera.position.copy(route.getPoint(initialProgress));const initialTarget=lookRoute.getPoint(initialProgress);initialTarget.x-=mobile?0:1.05;camera.lookAt(initialTarget);
  await renderer.compileAsync(scene,camera);composer.render();
  document.body.classList.add('scene-ready');root.dataset.state='ready';resume();addEventListener('pagehide',dispose,{once:true});
- }catch(error){dispose();document.documentElement.classList.remove('scene-preview');root.dataset.state='fallback';status.textContent='Постери · 3D тимчасово недоступне';console.warn('ACN journey fallback',error.message);}
+ }catch(error){dispose();document.documentElement.classList.remove('scene-preview');root.dataset.state='fallback';status.textContent=copy.scene_fallback;console.warn('ACN journey fallback',error.message);}
 }
 // Keep the first paint and HTML interaction independent of the 3D engine.
 start();

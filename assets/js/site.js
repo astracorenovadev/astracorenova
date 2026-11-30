@@ -1,23 +1,15 @@
-/* Small progressive enhancements: the full Ukrainian page works without JavaScript. */
+/* Small progressive enhancements: the page content works without JavaScript. */
 (() => {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const translateNodes = [...document.querySelectorAll('[data-en]')];
-  translateNodes.forEach(node => { node.dataset.uk = node.textContent; });
-  let language = 'uk';
-  try { if (localStorage.getItem('acn_lang') === 'en') language = 'en'; } catch {}
-  function setLanguage(next) {
-    language = next === 'en' ? 'en' : 'uk';
-    translateNodes.forEach(node => { node.textContent = node.dataset[language]; });
-    document.documentElement.lang = language;
-    document.querySelectorAll('[data-lang]').forEach(button => button.setAttribute('aria-pressed', button.dataset.lang === language));
-    document.querySelector('.desktop-nav')?.setAttribute('aria-label', language === 'uk' ? 'Основна навігація' : 'Main navigation');
-    try { localStorage.setItem('acn_lang', language); } catch {}
-  }
-  document.querySelectorAll('[data-lang]').forEach(button => button.addEventListener('click', () => setLanguage(button.dataset.lang)));
-  setLanguage(language);
   const toggle = document.getElementById('hamburger'), menu = document.getElementById('mobileMenu');
-  function closeMenu() { menu.hidden = true; toggle.setAttribute('aria-expanded', 'false'); }
-  toggle.addEventListener('click', () => { menu.hidden = !menu.hidden; toggle.setAttribute('aria-expanded', !menu.hidden); toggle.setAttribute('aria-label', language === 'uk' ? (menu.hidden ? 'Відкрити меню' : 'Закрити меню') : (menu.hidden ? 'Open menu' : 'Close menu')); });
+  const openLabel = toggle.getAttribute('aria-label');
+  function setMenu(open) {
+    menu.hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.setAttribute('aria-label', open ? toggle.dataset.closeLabel : openLabel);
+  }
+  function closeMenu() { setMenu(false); }
+  toggle.addEventListener('click', () => setMenu(menu.hidden));
   menu.querySelectorAll('a').forEach(link => link.addEventListener('click', closeMenu));
   document.addEventListener('keydown', event => { if (event.key === 'Escape' && !menu.hidden) { closeMenu(); toggle.focus(); } });
   document.addEventListener('click', event => { if (!menu.hidden && !menu.contains(event.target) && !toggle.contains(event.target)) closeMenu(); });
@@ -43,12 +35,31 @@
   });
   reduced.addEventListener('change', () => { if (reduced.matches) { activeScrambles.forEach((id,node) => { cancelAnimationFrame(id); node.textContent = node.dataset.original; }); activeScrambles.clear(); } });
 
-  // Motion preferences and device limits are checked again inside the scene module.
+  // Keep the first paint on the temple poster. Start WebGL on engagement or after the initial page load settles.
   if (window.ACN_SCENE_ALLOWED) {
-    // Let text and local fonts paint first; the exact temple frame is already visible.
-    Promise.all([document.fonts.ready,new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))])
-      .then(()=>import(`./temple-journey.js?v=${encodeURIComponent(window.ACN_ASSET_VERSION||'current')}`))
-      .catch(error=>{document.documentElement.classList.remove('scene-preview');console.warn('ACN scene entry failed',error);});
+    const signals = new AbortController();
+    const listen = {passive: true, signal: signals.signal};
+    const fallback = setTimeout(scheduleScene, 8000);
+    function scheduleScene() {
+      clearTimeout(fallback);
+      signals.abort();
+      const start = () => {
+        if (reduced.matches || navigator.connection?.saveData) {
+          document.documentElement.classList.remove('scene-preview');
+          return;
+        }
+        import(`./temple-journey.js?v=${encodeURIComponent(window.ACN_ASSET_VERSION||'current')}`)
+          .catch(error => {
+            document.documentElement.classList.remove('scene-preview');
+            console.warn('ACN scene entry failed', error);
+          });
+      };
+      if ('requestIdleCallback' in window) requestIdleCallback(start, {timeout: 1200});
+      else setTimeout(start, 120);
+    }
+    for (const event of ['wheel', 'touchmove', 'pointerdown', 'keydown']) {
+      addEventListener(event, scheduleScene, listen);
+    }
   }
   const rooms=[...document.querySelectorAll('[data-room-link]')];
   if (rooms.length) {
