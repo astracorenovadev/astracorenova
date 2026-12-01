@@ -4,6 +4,8 @@
 .approach-title{margin-bottom:clamp(24px,4vw,48px)}
 .tara42{--tara-border:#8f713d88;--tara-panel:#121013;background:linear-gradient(135deg,#161214f5,#0b0a0def);border:1px solid var(--tara-border);padding:clamp(22px,5vw,76px);margin-block:clamp(28px,5vw,68px);border-radius:4px}
 .tara42 .section-heading{margin-bottom:22px}
+.tara-heading{align-items:center}
+.tara-logo{display:block;width:clamp(140px,19vw,235px);height:auto;flex:none}
 .tara42 h2,.tara42 h3{overflow-wrap:anywhere}
 .tara-lead{font-size:clamp(16px,1.6vw,20px);max-width:75ch}
 .tara-diagram{display:grid;grid-template-columns:minmax(0,.85fr) 25px minmax(0,1fr) 25px minmax(0,1fr);gap:12px;align-items:center;margin-block:clamp(26px,5vw,54px)}
@@ -32,6 +34,8 @@
 @media(max-width:560px){
   .temple-site .tara42{padding:24px 18px}
   .tara42 .section-heading h2{font-size:clamp(31px,8vw,43px)}
+  .tara-heading{flex-wrap:wrap}
+  .tara-logo{width:min(62%,165px)}
   .tara-features{grid-template-columns:minmax(0,1fr)}
   .temple-site .hero h1{font-size:clamp(38px,10vw,58px)}
 }
