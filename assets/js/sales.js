@@ -83,7 +83,7 @@
   document.getElementById('quiz-step-number').textContent=String(step);
   const progress=document.getElementById('quiz-progress');progress.setAttribute('aria-valuenow',String(step));progress.style.setProperty('--progress',`${step*25}%`);
   error.textContent='';fallback.hidden=true;
-  if(step===4){document.getElementById('quiz-summary').textContent=[...selected('industry'),...selected('team'),...selected('tasks')].join(' · ');loadCaptcha();}
+  if(step===4){document.getElementById('quiz-summary').textContent=['industry','team','tasks'].flatMap(name=>[...form.querySelectorAll(`input[name="${name}"]:checked`)].map(input=>input.closest('label').textContent.trim())).join(' · ');loadCaptcha();}
   if(focus){fields[step-1].querySelector('legend').focus({preventScroll:true});document.getElementById('quiz-step-label').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});}
  }
  next.addEventListener('click',()=>{if(!sending&&validate()){step++;showStep();}});
